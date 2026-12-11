@@ -92,6 +92,9 @@ class PolicyAndGuardTests(unittest.TestCase):
             'pwsh -Comm "git push --mir"',
             "(cd repo && git push --force)",
             "(git push --mirror)",
+            "git push origin $(git branch --show-current) --force",
+            "git push origin ${BRANCH} -f",
+            "git push origin (git branch --show-current) --force",
         ]
         for cmd in blocked_cmds:
             with self.subTest(blocked=cmd):

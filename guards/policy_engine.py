@@ -626,6 +626,93 @@ def _check_tokens_git_force_push(tokens: list[str], depth: int) -> bool:
     return False
 
 
+def _collapse_inline_substitutions(cmd: str) -> str:
+    """Collapse inline ${...}, $(...), and argument-position (...) to placeholder tokens."""
+    out: list[str] = []
+    i = 0
+    n = len(cmd)
+    in_single = False
+    in_double = False
+    at_stmt_start = True
+
+    while i < n:
+        ch = cmd[i]
+        if ch == "'" and not in_double:
+            in_single = not in_single
+            out.append(ch)
+            at_stmt_start = False
+            i += 1
+            continue
+        if ch == '"' and not in_single:
+            in_double = not in_double
+            out.append(ch)
+            at_stmt_start = False
+            i += 1
+            continue
+        if ch == "\\" and not in_single and i + 1 < n:
+            out.append(cmd[i : i + 2])
+            at_stmt_start = False
+            i += 2
+            continue
+        if not in_single and not in_double:
+            if ch in (";", "|", "&", "{", "}", "\r", "\n"):
+                out.append(ch)
+                at_stmt_start = True
+                i += 1
+                continue
+            if ch == "$" and i + 1 < n and cmd[i + 1] in ("(", "{"):
+                open_ch = cmd[i + 1]
+                close_ch = ")" if open_ch == "(" else "}"
+                depth = 1
+                j = i + 2
+                s_in_s = False
+                s_in_d = False
+                while j < n and depth > 0:
+                    c2 = cmd[j]
+                    if c2 == "'" and not s_in_d:
+                        s_in_s = not s_in_s
+                    elif c2 == '"' and not s_in_s:
+                        s_in_d = not s_in_d
+                    elif not s_in_s and not s_in_d:
+                        if c2 == open_ch:
+                            depth += 1
+                        elif c2 == close_ch:
+                            depth -= 1
+                    j += 1
+                if depth == 0:
+                    out.append("__SUB__")
+                    at_stmt_start = False
+                    i = j
+                    continue
+            if ch == "(" and not at_stmt_start:
+                depth = 1
+                j = i + 1
+                s_in_s = False
+                s_in_d = False
+                while j < n and depth > 0:
+                    c2 = cmd[j]
+                    if c2 == "'" and not s_in_d:
+                        s_in_s = not s_in_s
+                    elif c2 == '"' and not s_in_s:
+                        s_in_d = not s_in_d
+                    elif not s_in_s and not s_in_d:
+                        if c2 == "(":
+                            depth += 1
+                        elif c2 == ")":
+                            depth -= 1
+                    j += 1
+                if depth == 0:
+                    out.append("__SUB__")
+                    at_stmt_start = False
+                    i = j
+                    continue
+            if not ch.isspace() and ch != "(":
+                at_stmt_start = False
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
 def _is_git_force_push_inner(command: str, depth: int) -> bool:
     if depth > 6 or not command or not command.strip():
         return False
@@ -635,14 +722,19 @@ def _is_git_force_push_inner(command: str, depth: int) -> bool:
         if _is_git_force_push_inner(sub, depth + 1):
             return True
 
-    for segment in _split_shell_segments(command):
-        seg = segment.strip()
-        # Strip outer grouping parens `(git push -f)`
-        while seg.startswith("(") and seg.endswith(")"):
-            seg = seg[1:-1].strip()
-        tokens = _tokenize_segment(seg)
-        if _check_tokens_git_force_push(tokens, depth):
-            return True
+    candidates = [command]
+    collapsed = _collapse_inline_substitutions(command)
+    if collapsed != command:
+        candidates.append(collapsed)
+
+    for cand in candidates:
+        for segment in _split_shell_segments(cand):
+            seg = segment.strip()
+            while seg.startswith("(") and seg.endswith(")"):
+                seg = seg[1:-1].strip()
+            tokens = _tokenize_segment(seg)
+            if _check_tokens_git_force_push(tokens, depth):
+                return True
     return False
 
 
