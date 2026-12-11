@@ -3,6 +3,8 @@ name: cross-review
 description: Have a model from a different vendor review work before it is accepted. Use for code changes, configuration changes, reports with numbers, and anything where the author's own self-check is not enough. One agent builds, a second agent from another vendor verifies against the actual files, and an optional third arbitrates disputes. Reviews run headless through bridge/agent_cli_bridge.py --review.
 ---
 
+English | [简体中文](SKILL_ZH.md)
+
 # Cross-review
 
 Models from the same vendor tend to share blind spots, and an author grading its own work tends to accept its own summary of what it did. This skill sets up a review by a different model that looks at the files, runs the checks, and reports findings the author has to answer.

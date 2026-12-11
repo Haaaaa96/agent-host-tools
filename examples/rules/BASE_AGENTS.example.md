@@ -3,6 +3,8 @@ title: Host Base Agent Rules
 scope: all-coding-agent-clis
 ---
 
+English | [简体中文](BASE_AGENTS.example_ZH.md)
+
 # Shared Host Rules (Base Layer)
 
 This file is the single source of truth for rules shared across Antigravity (`agy`),

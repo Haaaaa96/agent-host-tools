@@ -1,6 +1,8 @@
+English | [简体中文](WINDOWS_PITFALLS_ZH.md)
+
 # Windows pitfalls when running agent CLIs
 
-Notes from running Antigravity (`agy`), Claude Code (`claude`) and Codex CLI (`codex`) side by side on Windows 11, with Python and PowerShell glue around them. Each entry gives the symptom, the mechanism behind it, and what this repository does about it. Version numbers are the ones listed in the README; CLI behaviour changes between releases, so re-check anything that matters before you rely on it.
+Notes from running Antigravity (`agy`), Claude Code (`claude`) and Codex CLI (`codex`) side by side on Windows 11, with Python and PowerShell glue around them. Each entry gives the symptom, the mechanism behind it, and what this repository does about it. Version numbers are the ones listed in [README.md](../README.md); CLI behaviour changes between releases, so re-check anything that matters before you rely on it.
 
 ## 1. A background process keeps the agent's tool call from returning
 

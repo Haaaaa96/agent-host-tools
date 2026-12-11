@@ -1,18 +1,22 @@
-# agent-host-tools
-
 [English](README.md) | 简体中文
+
+# agent-host-tools
 
 这是一套以 Windows 为主的工具和参考配置布局，用于在同一台机器上运行多个编程智能体 CLI：Antigravity（`agy`）、Claude Code（`claude`）和 OpenAI Codex CLI（`codex`）。目标是随时可以使用或切换其中任何一个，而规则、钩子策略和项目状态都放在各客户端之外的普通文件里。
 
-仓库内容：
+本仓库按 MIT 许可证按现状提供。桥接参数与钩子协议仅在下方列出的版本中核对过。运行会修改本地文件或结束进程的脚本前，请先阅读源码；适用范围和脱敏边界见[归档与使用边界](TERMS_ZH.md)及[隐私与来源边界](docs/PRIVACY_ZH.md)。
 
-- `bridge/agent_cli_bridge.py`：以无头方式调用三家 CLI。提示词经 UTF-8 标准输入传入，超时会结束整棵进程树，另有用于跨厂商审查的 `--review` 模式。
-- `guards/`：一个策略引擎，加上各客户端的 PreToolUse 薄适配层，同一份 `guard-policy.json` 对三家都生效。
-- `sync/platform_sync.py`：把一份基础规则和各客户端的覆盖层渲染到各自的规则位置，并检查 MCP 服务器配置是否漂移。
-- `lint/privacy_lint.py`：发布前扫描仓库、Git 历史或 ZIP 文件中的私人字面量和构建产物，也可以安装为 `pre-push` 钩子。
-- `reaper/`：回收父进程退出后被遗留下来的智能体 CLI 和 stdio MCP 进程树。
-- `docs/WINDOWS_PITFALLS.md`：上述设计背后的 Windows 行为细节（英文）。
-- `examples/`：规则覆盖层、策略、Antigravity 上下文长度钩子，以及两份与客户端无关的技能样例。
+## 核心模块与文档导览
+
+| 模块 | 用途 | 入口 |
+| --- | --- | --- |
+| 桥接器 | 以无头方式调用 `agy`、`claude` 与 `codex`，提示词走 UTF-8 标准输入，超时杀整棵进程树，支持 `--review` | [脚本](bridge/agent_cli_bridge.py) · [清单样例](config/host-manifest.example.json) |
+| 钩子守卫 | 跨端统一策略引擎，外加 Antigravity、Claude Code、Codex 的 PreToolUse 适配层 | [策略引擎](guards/policy_engine.py) · [Antigravity](guards/antigravity_guard.py) · [Claude / Codex](guards/pre_tool_adapter.py) · [策略样例](config/guard-policy.example.json) |
+| 规则同步 | 将基础规则与各客户端覆盖层渲染到目标位置，并检查 MCP 配置漂移 | [脚本](sync/platform_sync.py) · [基础规则](examples/rules/BASE_AGENTS.example_ZH.md) |
+| 隐私扫描 | 发布前扫描工作区、Git 历史或 ZIP 归档中的私人字面量与构建产物，可装为 `pre-push` 钩子 | [脚本](lint/privacy_lint.py) · [规则样例](config/privacy-rules.example.json) |
+| 孤儿回收器 | 在 Windows 上发现并关闭长期空闲的孤儿智能体 CLI 与 stdio MCP 进程树 | [回收脚本](reaper/agent_orphan_reaper.ps1) · [计划任务](reaper/register_scheduled_task.ps1) · [配置样例](config/reaper-config.example.json) |
+| 说明文档 | 设计背后的 Windows 机制细节、隐私与来源边界、归档使用边界 | [Windows 常见陷阱](docs/WINDOWS_PITFALLS_ZH.md) · [隐私边界](docs/PRIVACY_ZH.md) · [使用边界](TERMS_ZH.md) |
+| 参考样例 | 规则覆盖层、扩展策略、实验性上下文提醒钩子、CI 配置与跨端技能 | [样例导览](examples/README_ZH.md) · [跨厂商审查](examples/skills/cross-review/SKILL_ZH.md) · [状态交接](examples/skills/state-handover/SKILL_ZH.md) |
 
 ## 测试环境
 
@@ -31,11 +35,13 @@
 
 - 它不是安全沙箱。PreToolUse 钩子只能看到客户端描述的工具调用，再用规则去匹配。它能拦下强制推送、写入受保护目录这类误操作，但 shell 命令仍然可以用规则认不出的方式写文件。无头 `agy` 在所有模式下都会传入 `--dangerously-skip-permissions` 以防非交互调用卡在权限提示上；它的 `--review` 模式只靠在提示词开头加一段约束（桥接器在 `--review` 下如实报告 `"confinement": "prompt-only"`，非审查模式下报告 `"permissions-skipped"`）。需要隔离时，请使用独立账户、虚拟机或容器。
 - 它不是编排框架。这里没有调度器、队列、服务端或界面。每个工具都是一个可以一次读完的脚本，由你自己的自动化来调用。
-- 按现状提供（as is）。这是个人工作环境的一份快照，公开出来是希望其中某些部分对别人有用。不保证在其他环境下可用，不提供技术支持，也没有维护计划。在把它用到重要的东西上之前，请先读代码。
+- 按现状提供（as is）。这是一份实际工作环境的脱敏快照，公开出来是希望其中某些部分对别人有用。不保证在其他环境下可用，不提供技术支持，也没有维护计划。在把它用到重要的东西上之前，请先读代码。
 
 ## 目录结构
 
 ```text
+README.md / README_ZH.md            英文与中文入口
+TERMS.md / TERMS_ZH.md              归档与使用边界
 bridge/agent_cli_bridge.py          agy / claude / codex 无头调用
 guards/policy_engine.py             与平台无关的策略判定
 guards/antigravity_guard.py         Antigravity PreToolUse 适配层
@@ -45,8 +51,8 @@ lint/privacy_lint.py                隐私 / 构建产物扫描器与 pre-push �
 reaper/agent_orphan_reaper.ps1      孤儿智能体与 MCP 进程树回收器
 reaper/register_scheduled_task.ps1  计划任务的安装 / 卸载 / 状态查询
 config/*.example.json               清单、策略与规则样例
-docs/WINDOWS_PITFALLS.md            设计背后的 Windows 行为
-examples/                           覆盖层、策略、钩子与技能样例
+docs/                               Windows 常见陷阱与隐私边界文档
+examples/                           覆盖层、策略、钩子、CI 与技能样例
 tests/                              离线测试（unittest + PowerShell）
 ```
 
@@ -191,12 +197,16 @@ pwsh -NoProfile -File reaper/register_scheduled_task.ps1 -Uninstall
 
 ## 样例
 
-- `examples/rules/`：一份基础规则和每个客户端一份覆盖层，格式与 `sync/platform_sync.py` 的要求一致。
+完整列表见 [examples/README_ZH.md](examples/README_ZH.md)：
+
+- `examples/rules/`：一份[基础规则](examples/rules/BASE_AGENTS.example_ZH.md)和每个客户端一份覆盖层（[Antigravity](examples/rules/overlays/antigravity-overlay.example_ZH.md)、[Claude Code](examples/rules/overlays/claude-overlay.example_ZH.md)、[Codex](examples/rules/overlays/codex-overlay.example_ZH.md)），格式与 `sync/platform_sync.py` 的要求一致。
 - `examples/policies/`：一份在指定工作区内拦截外发 HTTP 与 webhook 命令的策略，以及一个拒绝向正在运行的程序目录写入的钩子。
 - `examples/antigravity/context_diet_guard.py`：自上次检查点以来的 token 数超过阈值时，插入一次提醒检查点的提示。它是实验性的，读取 Antigravity 的会话记录格式，格式对不上时不做任何事。
-- `examples/skills/cross-review/`：利用桥接器的 `--review` 模式，在不同厂商的模型之间做 Builder / Verifier / Arbiter 交叉审查（英文）。
-- `examples/skills/state-handover/`：把项目状态放在几个任何客户端都能读的 Markdown 文件里（`State.md` 小于 8 KB、`Notes.md`、`Decisions/`、`Archive/`）（英文）。
+- [examples/skills/cross-review/SKILL_ZH.md](examples/skills/cross-review/SKILL_ZH.md)：利用桥接器的 `--review` 模式，在不同厂商的模型之间做 Builder / Verifier / Arbiter 交叉审查。
+- [examples/skills/state-handover/SKILL_ZH.md](examples/skills/state-handover/SKILL_ZH.md)：把项目状态放在几个任何客户端都能读的 Markdown 文件里（`State.md` 小于 8 KB、`Notes.md`、`Decisions/`、`Archive/`）。
 
-## 许可证
+## 许可证与边界
 
 MIT，见 [LICENSE](LICENSE)。
+
+[归档与使用边界](TERMS_ZH.md) · [隐私与来源边界](docs/PRIVACY_ZH.md) · [Windows 常见陷阱](docs/WINDOWS_PITFALLS_ZH.md)

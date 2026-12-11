@@ -1,3 +1,5 @@
+English | [简体中文](codex-overlay.example_ZH.md)
+
 # OpenAI Codex (`codex`) Overlay
 
 Client-specific conventions layered on top of `BASE_AGENTS.md`:

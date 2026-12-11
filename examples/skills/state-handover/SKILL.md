@@ -3,6 +3,8 @@ name: state-handover
 description: Keep a project's current state in plain Markdown files that any agent client can read, so work can move between Antigravity, Claude Code, Codex or a human without retelling the history. Use at the start of substantial project work, after an important decision, at the end of a phase, and when handing over. Not for casual chat or one-off questions.
 ---
 
+English | [简体中文](SKILL_ZH.md)
+
 # State handover
 
 Client sessions end, get compacted, or happen in a different tool tomorrow. The project's memory lives in a small set of files instead, outside every client. Any agent that can read Markdown can pick the work up.

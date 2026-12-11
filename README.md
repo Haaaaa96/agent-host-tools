@@ -1,18 +1,22 @@
-# agent-host-tools
-
 English | [简体中文](README_ZH.md)
 
-Windows-first tools and a reference layout for running several coding-agent CLIs on one machine: Antigravity (`agy`), Claude Code (`claude`) and OpenAI Codex CLI (`codex`). The goal is to be able to use any of them, or switch between them, while the rules, hook policy and project state live in plain files outside every client.
+# agent-host-tools
 
-What is here:
+Windows-first tools and a reference layout for running several coding-agent CLIs on one machine: Antigravity (`agy`), Claude Code (`claude`) and OpenAI Codex CLI (`codex`). The goal is to be able to use any of them, or switch between them, while rules, hook policy and project state live in plain files outside every client.
 
-- `bridge/agent_cli_bridge.py` runs any of the three CLIs headless with the prompt on UTF-8 stdin, a timeout that kills the whole process tree, and a `--review` mode for cross-vendor reviews.
-- `guards/` holds one policy engine and thin PreToolUse adapters for each client, so a single `guard-policy.json` applies to all three.
-- `sync/platform_sync.py` renders one base rules file plus per-client overlays into each client's rules location, and checks MCP server configuration for drift.
-- `lint/privacy_lint.py` scans a repository, its Git history or a ZIP file for private literals and build artifacts before you publish, and can install itself as a `pre-push` hook.
-- `reaper/` closes process trees that agent CLIs and stdio MCP servers leave behind after their parent exits.
-- `docs/WINDOWS_PITFALLS.md` collects the Windows behaviour behind most of the design choices above.
-- `examples/` has rule overlays, policies, a context-size hook for Antigravity, and two client-neutral skills.
+Provided as-is under the MIT license. Results and hook protocols were checked only against the versions listed below. Read the code before running scripts that modify files or terminate processes, and see [Archive terms](TERMS.md) and [Privacy boundaries](docs/PRIVACY.md) for scope and limits.
+
+## Modules and docs
+
+| Area | What it covers | Explore |
+| --- | --- | --- |
+| Bridge | Headless runner for `agy`, `claude` and `codex` with UTF-8 stdin, process-tree timeout and `--review` mode | [Script](bridge/agent_cli_bridge.py) · [Manifest example](config/host-manifest.example.json) |
+| Guards | Shared policy engine plus PreToolUse adapters for Antigravity, Claude Code and Codex | [Engine](guards/policy_engine.py) · [Antigravity](guards/antigravity_guard.py) · [Claude / Codex](guards/pre_tool_adapter.py) · [Policy example](config/guard-policy.example.json) |
+| Rule sync | Render one base rules file plus per-client overlays and check MCP server drift | [Script](sync/platform_sync.py) · [Base rules](examples/rules/BASE_AGENTS.example.md) |
+| Privacy lint | Scan a working tree, Git history or ZIP archives for private literals and build artifacts, plus `pre-push` hook | [Script](lint/privacy_lint.py) · [Rules example](config/privacy-rules.example.json) |
+| Orphan reaper | Close idle orphaned agent CLI and stdio MCP process trees on Windows | [Reaper](reaper/agent_orphan_reaper.ps1) · [Task Scheduler](reaper/register_scheduled_task.ps1) · [Config example](config/reaper-config.example.json) |
+| Docs | Windows behaviour behind the design, archive boundaries and privacy scope | [Windows pitfalls](docs/WINDOWS_PITFALLS.md) · [Privacy](docs/PRIVACY.md) · [Terms](TERMS.md) |
+| Examples | Rule overlays, extra policies, experimental Antigravity context hook, CI workflow and portable skills | [Examples guide](examples/README.md) · [Cross-review](examples/skills/cross-review/SKILL.md) · [State handover](examples/skills/state-handover/SKILL.md) |
 
 ## Tested with
 
@@ -31,11 +35,13 @@ The CLIs change quickly. Flags used by the bridge and the hook protocols were ch
 
 - It is not a security sandbox. The PreToolUse guards see a tool call as the client describes it and match it against patterns. They catch mistakes such as a force push or a write into a protected folder; a shell command can still write files in ways no pattern recognises. Headless `agy` runs with `--dangerously-skip-permissions` in every mode so non-interactive calls do not hang on prompts, and in `--review` mode it is restricted only by an instruction prepended to the prompt (the bridge reports `"confinement": "prompt-only"` for `--review` and `"permissions-skipped"` otherwise). If you need isolation, use a separate account, a VM or a container.
 - It is not an orchestration framework. There is no scheduler, queue, server or UI. Each tool is a single script you can read in one sitting and call from your own automation.
-- It is provided as is. This is a snapshot of one person's working setup, published in case parts of it are useful. There is no promise that it works in other environments, no support, and no maintenance schedule. Read the code before you point it at anything you care about.
+- It is provided as is. This is a snapshot of one working setup, published in case parts of it are useful. There is no promise that it works in other environments, no support, and no maintenance schedule. Read the code before you point it at anything you care about.
 
 ## Layout
 
 ```text
+README.md / README_ZH.md            English and Chinese entry pages
+TERMS.md / TERMS_ZH.md              archive terms and usage boundaries
 bridge/agent_cli_bridge.py          headless runner for agy / claude / codex
 guards/policy_engine.py             platform-neutral policy evaluation
 guards/antigravity_guard.py         Antigravity PreToolUse adapter
@@ -45,8 +51,8 @@ lint/privacy_lint.py                privacy / artifact scanner and pre-push hook
 reaper/agent_orphan_reaper.ps1      orphaned agent and MCP process-tree reaper
 reaper/register_scheduled_task.ps1  Task Scheduler install / uninstall / status
 config/*.example.json               example manifest, policies and rules
-docs/WINDOWS_PITFALLS.md            Windows behaviour behind the design
-examples/                           overlays, policies, hooks and skills
+docs/                               Windows pitfalls and privacy boundaries
+examples/                           overlays, policies, hooks, CI and skills
 tests/                              offline tests (unittest + PowerShell)
 ```
 
@@ -191,12 +197,16 @@ Configuration lookup: `-ConfigPath`, then `AGENT_REAPER_CONFIG`, then `reaper-co
 
 ## Examples
 
-- `examples/rules/` has a base rules file and one overlay per client, in the shape `sync/platform_sync.py` expects.
+See [examples/README.md](examples/README.md) for the full list:
+
+- `examples/rules/` has a [base rules file](examples/rules/BASE_AGENTS.example.md) and one overlay per client ([Antigravity](examples/rules/overlays/antigravity-overlay.example.md), [Claude Code](examples/rules/overlays/claude-overlay.example.md), [Codex](examples/rules/overlays/codex-overlay.example.md)), in the shape `sync/platform_sync.py` expects.
 - `examples/policies/` has a policy that blocks outbound HTTP and webhook commands inside chosen workspaces, and a hook that refuses writes into the folder of a program that is currently running.
 - `examples/antigravity/context_diet_guard.py` injects a one-time reminder to checkpoint when the tokens since the last checkpoint pass a threshold. It is experimental, reads Antigravity's transcript format, and does nothing when that format does not match.
-- `examples/skills/cross-review/` describes a Builder / Verifier / Arbiter review across vendors using the bridge's `--review` mode.
-- `examples/skills/state-handover/` describes keeping project state in a few Markdown files (`State.md` under 8 KB, `Notes.md`, `Decisions/`, `Archive/`) that any client can read.
+- [examples/skills/cross-review/SKILL.md](examples/skills/cross-review/SKILL.md) describes a Builder / Verifier / Arbiter review across vendors using the bridge's `--review` mode.
+- [examples/skills/state-handover/SKILL.md](examples/skills/state-handover/SKILL.md) describes keeping project state in a few Markdown files (`State.md` under 8 KB, `Notes.md`, `Decisions/`, `Archive/`) that any client can read.
 
-## License
+## License and boundaries
 
 MIT. See [LICENSE](LICENSE).
+
+[Archive terms](TERMS.md) · [Privacy boundaries](docs/PRIVACY.md) · [Windows pitfalls](docs/WINDOWS_PITFALLS.md)

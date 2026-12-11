@@ -1,3 +1,5 @@
+English | [简体中文](antigravity-overlay.example_ZH.md)
+
 # Antigravity (`agy`) Overlay
 
 Client-specific conventions layered on top of `BASE_AGENTS.md`:

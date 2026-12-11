@@ -1,3 +1,5 @@
+English | [简体中文](claude-overlay.example_ZH.md)
+
 # Claude Code (`claude`) Overlay
 
 Client-specific conventions layered on top of `BASE_AGENTS.md`:
