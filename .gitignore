@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.local.json
+.privacy-rules.json
+.state/
+*.lock
+*.log
+.pytest_cache/

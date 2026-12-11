@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "roles": {
+    "primary": "antigravity",
+    "reviewer": "claude",
+    "reserve": "codex"
+  },
+  "rules": {
+    "base_source": "~/.agents/rules/BASE_AGENTS.md",
+    "base_byte_limit": 24000,
+    "base_mirrors": [
+      "~/.agents/AGENTS.md",
+      "~/.gemini/config/plugins/agent-core/rules/host-rules.md"
+    ],
+    "state_file": "~/.agent-host-tools/sync/state.json",
+    "backup_dir": "~/.agent-host-tools/sync/backups",
+    "manifest_snapshot": "~/.agent-host-tools/sync/host-manifest.snapshot.json",
+    "overlays": {
+      "antigravity": {
+        "source": "~/.agents/rules/overlays/antigravity-overlay.md",
+        "target": "~/.gemini/config/plugins/antigravity-overlay/rules/AGENTS.md",
+        "snapshot": "~/.agent-host-tools/sync/snapshots/antigravity-overlay.md",
+        "mode": "direct_copy",
+        "byte_limit": 8000
+      },
+      "claude": {
+        "source": "~/.agents/rules/overlays/claude-overlay.md",
+        "target": "~/.claude/CLAUDE.md",
+        "snapshot": "~/.agent-host-tools/sync/snapshots/claude-overlay.md",
+        "mode": "direct_copy",
+        "byte_limit": 8000
+      },
+      "codex": {
+        "source": "~/.agents/rules/overlays/codex-overlay.md",
+        "target": "~/.codex/AGENTS.md",
+        "snapshot": "~/.agent-host-tools/sync/snapshots/codex-overlay.md",
+        "mode": "inline_base_plus_overlay",
+        "byte_limit": 24000
+      }
+    }
+  },
+  "skills": {
+    "shared_dir": "~/.agents/skills",
+    "expected_count": null,
+    "mirrors": [
+      {
+        "name": "claude",
+        "path": "~/.claude/skills"
+      }
+    ],
+    "antigravity_config": "~/.gemini/config/config.json",
+    "antigravity_allowed_plugins": [
+      "agent-core",
+      "antigravity-overlay"
+    ]
+  },
+  "cli_profiles": {
+    "antigravity": {
+      "cli_name": "agy",
+      "executable": null,
+      "default_model": "gemini-2.5-pro",
+      "review_model": "gemini-2.5-pro",
+      "default_timeout_seconds": 1800,
+      "supported_efforts": ["low", "medium", "high"]
+    },
+    "claude": {
+      "cli_name": "claude",
+      "executable": null,
+      "default_model": "sonnet",
+      "review_model": "opus",
+      "default_timeout_seconds": 1200,
+      "supported_efforts": ["low", "medium", "high", "max"]
+    },
+    "codex": {
+      "cli_name": "codex",
+      "executable": null,
+      "default_model": "gpt-5",
+      "review_model": "gpt-5",
+      "default_timeout_seconds": 1200,
+      "supported_efforts": ["low", "medium", "high", "xhigh"]
+    }
+  },
+  "mcp_servers": {
+    "config_paths": {
+      "antigravity": [
+        "~/.gemini/config/mcp_config.json",
+        "~/.gemini/config/plugins/agent-core/mcp_config.json"
+      ],
+      "claude": [
+        "~/.claude.json"
+      ],
+      "codex": [
+        "~/.codex/config.toml"
+      ]
+    },
+    "antigravity_plugins": {
+      "config_file": "~/.gemini/config/config.json",
+      "plugins_dir": "~/.gemini/config/plugins",
+      "builtin_servers": {
+        "chrome-devtools-plugin": "chrome-devtools"
+      }
+    },
+    "servers": {
+      "filesystem": {
+        "transport": "stdio",
+        "scope": "global",
+        "platforms": ["antigravity", "claude", "codex"]
+      },
+      "chrome-devtools": {
+        "transport": "stdio",
+        "scope": "global",
+        "platforms": ["antigravity", "claude"],
+        "forbidden_platforms": ["codex"]
+      }
+    }
+  }
+}

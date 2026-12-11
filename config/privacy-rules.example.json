@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "path_literals": [
+    "X:\\ExampleUser\\PrivateVault",
+    "/home/alice-example/private-workspace"
+  ],
+  "literals": [
+    "EXAMPLE-WORKSTATION-01",
+    "alice@example.invalid",
+    "SYNTHETIC-HANDLE-99"
+  ],
+  "regex_rules": [
+    {
+      "id": "example_internal_token",
+      "pattern": "\\bexhook_[0-9a-f]{16,}\\b",
+      "ignore_case": true
+    }
+  ],
+  "filename_regex_rules": [
+    {
+      "id": "example_prod_env_file",
+      "pattern": "(?:^|[/\\\\])\\.env\\.production$",
+      "ignore_case": true
+    }
+  ],
+  "author_email_blocklist": [
+    "alice@example.invalid"
+  ]
+}

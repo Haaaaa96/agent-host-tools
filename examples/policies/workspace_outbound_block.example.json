@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "fail_mode": "open",
+  "protected_write_paths": [
+    {
+      "id": "secrets_or_ssh_write",
+      "path_contains": ["/.agents/secrets/", "/.ssh/"],
+      "action": "deny",
+      "reason": "Direct writes to .agents/secrets or .ssh are blocked."
+    }
+  ],
+  "sensitive_read_paths": [
+    {
+      "id": "secrets_dir_read",
+      "path_contains": ["/.agents/secrets/"],
+      "action": "deny",
+      "reason": "Direct reads of .agents/secrets are blocked."
+    }
+  ],
+  "sensitive_key_read_rules": [
+    {
+      "id": "ssh_private_key_read",
+      "dir_contains": ["/.ssh/"],
+      "allow_suffixes": [".pub"],
+      "deny_name_prefixes": ["id_"],
+      "deny_name_markers": ["private"],
+      "deny_suffixes": [".pem", ".ppk", ".key"],
+      "deny_exact_dir_names": [".ssh"],
+      "action": "deny",
+      "reason": "Reading SSH private key files is blocked (.pub public keys are allowed)."
+    }
+  ],
+  "command_rules": [
+    {
+      "id": "git_force_push_blocked",
+      "kind": "git_force_push",
+      "action": "deny",
+      "reason": "Force pushing is blocked by workspace policy."
+    }
+  ],
+  "workspace_rules": [
+    {
+      "id": "confidential_workspace_outbound_block",
+      "command_pattern": "\\b(?:curl|Invoke-RestMethod|Invoke-WebRequest|webhook-cli)(?:\\.exe)?\\b",
+      "blocked_workspaces": [
+        "/workspaces/confidential-client",
+        "X:/Workspaces/ConfidentialClient"
+      ],
+      "override_flag": "--confirm-override",
+      "action": "deny",
+      "reason": "Outbound HTTP/webhook commands are blocked inside confidential workspaces (pass --confirm-override to request human approval)."
+    }
+  ]
+}

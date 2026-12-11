@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "thresholds": {
+    "min_age_hours": 2,
+    "min_sample_minutes": 20,
+    "min_mcp_orphan_minutes": 10,
+    "min_mcp_sample_minutes": 10,
+    "idle_cpu_seconds": 2,
+    "idle_io_bytes": 1048576,
+    "graceful_wait_seconds": 8,
+    "log_retention_months": 6
+  },
+  "conservative_launcher_mode": false,
+  "stdio_mcp_signatures": [
+    {
+      "name": "mcp-script-or-package",
+      "description": "Interpreters and package runners whose entry script, module or package name looks like an MCP server.",
+      "executables": ["node", "nodejs", "tsx", "ts-node", "npx", "pnpx", "bunx", "bun", "deno", "npm", "pnpm", "yarn", "python", "python3*", "pythonw", "py", "pyw", "uv", "uvx", "pwsh", "powershell", "bash", "sh"],
+      "entry_pattern": "(?:^|[/\\\\])@modelcontextprotocol[/\\\\]|(?:^|[/\\\\@.])(?:mcp[-_]server[\\w.-]*|[\\w.-]+[-_]mcp(?:[-_]server)?)(?=$|[/\\\\@.:])"
+    },
+    {
+      "name": "mcp-native-binary",
+      "description": "Stand-alone MCP server executables, matched on the image name alone.",
+      "executables": ["*-mcp", "*_mcp", "*-mcp-server", "mcp-server-*"]
+    },
+    {
+      "name": "codex-mcp-server",
+      "description": "Codex CLI started as an MCP server.",
+      "executables": ["codex"],
+      "args_pattern": "(?:^|\\s)mcp-server(?:\\s|$)"
+    },
+    {
+      "name": "claude-mcp-serve",
+      "description": "Claude Code started as an MCP server.",
+      "executables": ["claude"],
+      "args_pattern": "(?:^|\\s)mcp\\s+serve(?:\\s|$)"
+    }
+  ],
+  "agent_tool_signatures": [
+    {
+      "name": "claude-headless",
+      "executables": ["claude"],
+      "args_pattern": "(?:^|\\s)(?:-p|--print)(?:\\s|=|$)"
+    },
+    {
+      "name": "claude-headless-node",
+      "executables": ["node", "nodejs"],
+      "entry_pattern": "@anthropic-ai[/\\\\]claude-code[/\\\\]",
+      "args_pattern": "(?:^|\\s)(?:-p|--print)(?:\\s|=|$)"
+    },
+    {
+      "name": "codex-exec",
+      "executables": ["codex"],
+      "args_pattern": "(?:^|\\s)exec(?:\\s|$)"
+    },
+    {
+      "name": "codex-exec-node",
+      "executables": ["node", "nodejs"],
+      "entry_pattern": "@openai[/\\\\]codex[/\\\\]",
+      "args_pattern": "(?:^|\\s)exec(?:\\s|$)"
+    },
+    {
+      "name": "agy-headless",
+      "executables": ["agy"],
+      "args_pattern": "(?:^|\\s)(?:-p|--print|--prompt)(?:\\s|=|$)|--input-format(?:\\s+|=)stream-json"
+    },
+    {
+      "name": "agent-shell",
+      "description": "Git Bash shells that an agent started for its own tool calls.",
+      "executables": ["bash", "sh"],
+      "args_pattern": "shell-snapshots|[/\\\\]\\.claude[/\\\\]|[/\\\\]Temp[/\\\\]claude[/\\\\]"
+    }
+  ],
+  "keep_patterns": [
+    "--transport[ =]?(?:streamable-http|sse|http)\\b",
+    "--mcp-port\\b",
+    "(?<![-\\w])--port\\b"
+  ]
+}

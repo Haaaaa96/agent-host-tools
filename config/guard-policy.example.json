@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "fail_mode": "open",
+  "audit_unknown_tools": false,
+  "protected_write_paths": [
+    {
+      "id": "secrets_or_ssh_write",
+      "path_contains": ["/.agents/secrets/", "/.ssh/"],
+      "action": "deny",
+      "reason": "Direct writes to .agents/secrets or .ssh directories are blocked by host policy."
+    },
+    {
+      "id": "immutable_reference_sources",
+      "path_contains": ["/reference-archive/readonly/"],
+      "action": "deny",
+      "reason": "Writes to read-only reference directories are blocked by host policy."
+    }
+  ],
+  "sensitive_read_paths": [
+    {
+      "id": "secrets_dir_read",
+      "path_contains": ["/.agents/secrets/"],
+      "action": "deny",
+      "reason": "Direct reads of .agents/secrets are blocked by host policy."
+    }
+  ],
+  "sensitive_key_read_rules": [
+    {
+      "id": "ssh_private_key_read",
+      "dir_contains": ["/.ssh/"],
+      "allow_suffixes": [".pub"],
+      "deny_name_prefixes": ["id_"],
+      "deny_name_markers": ["private"],
+      "deny_suffixes": [".pem", ".ppk", ".key"],
+      "deny_exact_dir_names": [".ssh"],
+      "action": "deny",
+      "reason": "Reading SSH private key files is blocked (.pub public keys remain readable)."
+    }
+  ],
+  "command_rules": [
+    {
+      "id": "git_force_push_blocked",
+      "kind": "git_force_push",
+      "action": "deny",
+      "reason": "Force pushing (git push --force / -f / +ref / --mirror) is blocked by host policy."
+    },
+    {
+      "id": "example_webhook_send_guard",
+      "pattern": "\\bcurl(?:\\.exe)?\\b[^\\r\\n;|&]*https://hooks\\.example\\.invalid/",
+      "action": "deny",
+      "override_flag": "--confirm-override",
+      "reason": "Outbound webhook calls require explicit human approval (pass --confirm-override to prompt)."
+    },
+    {
+      "id": "example_package_uninstall_ask",
+      "pattern": "(?:^|[;&|()]\\s*)(?:winget|choco)(?:\\.exe)?\\s+uninstall\\b",
+      "action": "ask",
+      "reason": "Confirm system package removal before executing."
+    }
+  ]
+}
